@@ -24,3 +24,31 @@ export const validateRegisterData = (data) => {
     return result.data;
 };
 
+export const verifyEmailSchema = z.object({
+    token: z.string({ required_error: 'Verification token is required'})
+});
+
+export const validateVerifyEmail = (data) => {
+    const result = verifyEmailSchema.safeParse(data);
+    if(!result.success) {
+        const errorMessage = result.error.errors.map((err) => err.message).join(', ');
+        throw new BadRequestError(errorMessage);
+    }
+    return result.data;
+};
+
+export const loginSchema = z.object({
+    email: z.string({ required_error: 'Email is required'}).email('Invalid email format'),
+    password: z.string({ required_error: 'Password is required'}).min(1, 'Passowrd is required'),
+});
+
+export const validateLoginData = (data) => {
+    const result = loginSchema.safeParse(data);
+    if(!result.success) {
+        const errorMessage = result.error.errors.map((err) => err.message).join(', ');
+        throw new BadRequestError(errorMessage);
+    }
+
+    return result.data;
+};
+

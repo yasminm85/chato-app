@@ -197,20 +197,13 @@ export const resetPassword = async (req, res) => {
 
 export const verifyEmail = async (req, res) => {
   try {
-    const { token } = req.params;
+    await authService.verifyEmail(req.query);
 
-    const user = await userModel.findOne({ verificationToken: token });
-
-    if (!user) {
-      return res.status(400).json({ error: 'Token is not valid' });
-    }
-
-    user.isVerified = true;
-    user.verificationToken = undefined;
-    await user.save();
-
-    res.status(200).json({ message: 'Email successfully verified' });
+    return res.status(200).json({
+      success: true,
+      message: 'Email verified successfully. You can now login',
+    });
   } catch (error) {
-    res.status(500).json({ error: 'Failed to verification Email' });
+    next(error);
   }
 };

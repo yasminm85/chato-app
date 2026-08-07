@@ -4,6 +4,9 @@ import tokenGenerator from '../utils/tokenGenerator.js';
 import { sendVerificationEmail } from '../utils/emailService.js';
 import { ConfligError } from '../errors/AppError.js';
 import { validateRegisterData } from '../validators/authValidator';
+import { validateVerifyEmail } from '../validators/authValidator';
+import { validateLoginData } from '../validators/authValidator';
+import { UnauthorizedError } from '../errors/AppError.js';
 
 class AuthService {
   async register(userData) {
@@ -33,6 +36,54 @@ class AuthService {
     });
 
     return user;
+  }
+
+  async verifyEmail(queryData) {
+    const { token } = validateVerifyEmail(queryData);
+
+    const user = await userRepository.findByVerificationToken(token);
+    if(!user) {
+      throw new BadRequestError('Invalid or expired verification token');
+    }
+
+    await userRepository.updateResetOtp(user.id, {
+      isVerified: true,
+      verificationToken: null,
+    });
+
+    return true;
+  }
+
+  async login(loginData) {
+    const { email, password } = validateLoginData(loginData);
+
+    const user = await userRepository.findByEmail(email);
+    if(!user) {
+      throw new UnauthorizedError('Invalid email or password');
+    }
+
+    const isPasswordValid = await passwordHasher.compare(password, user.password);
+    if(!isPasswordValid) {
+      throw new UnauthorizedError('Invalid passowrd');
+    }
+
+    if(!user.isVerified) {
+      throw new UnauthorizedError('Please verify your email before login');
+    }
+
+    const accessToken = tokenGenerator.generateAccessToken({
+      userId: user.id,
+      email: user.email,
+    });
+
+    return {
+      user: {
+        id: user.id,
+        username: user.username,
+        email: user.email,
+      },
+      accessToken,
+    };
   }
 }
 
