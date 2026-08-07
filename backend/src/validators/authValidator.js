@@ -1,0 +1,26 @@
+
+import { z } from 'zod';
+import { BadRequestError } from '../errors/AppError';
+
+const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*(),.?":{}|<>]).{8,}$/;
+
+export const registerSchema = z.object({
+    email: z.string({ required_error: 'Email is required'}).email('Invalid email format'),
+    username: z.string({ required_error: 'Username is required'}).min(3, 'Username must be at least 3 characters'),
+    password: z.string({ required_erro: 'Password is required'}).regex(passwordRegex, 'Password must contain at least 8 characters, including uppercase, lowercase, number, and special character '),
+    age: z.number().positive().optional(),
+    gender: z.string().optional(),
+    country: z.string().optional(),
+});
+
+export const validateRegisterData = (data) => {
+    const result = registerSchema.safeParse(data);
+
+    if(!result.success) {
+        const errorMessage = result.error.errors.map((err) => err.message).join(', ');
+        throw new BadRequestError(errorMessage);
+    }
+
+    return result.data;
+};
+
