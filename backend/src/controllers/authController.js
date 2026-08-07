@@ -33,7 +33,7 @@ export const login = async (req, res) => {
   } catch (error) {
     next(error);
   }
-};
+};1
 
 export const logout = async (req, res) => {
   try {
@@ -49,24 +49,17 @@ export const logout = async (req, res) => {
   }
 };
 
-export const googleLogin = async (req, res) => {
+export const googleLogin = async (req, res, next) => {
   try {
-    await authService.googleLogin({
-      accessToken: req.body.access_token,
-    });
+    const result = await authService.googleLogin(req.body);
 
     return res.status(200).json({
+      success: true,
       message: 'Google login successful',
-      ...result,
+      data: result,
     });
   } catch (error) {
-    console.error('GOOGLE LOGIN ERROR:', error);
-
-    return res.status(error.statusCode || 500).json({
-      message: error.statusCode
-        ? error.message
-        : 'Google authentication failed',
-    });
+    next(error);
   }
 };
 

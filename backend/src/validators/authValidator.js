@@ -52,3 +52,17 @@ export const validateLoginData = (data) => {
     return result.data;
 };
 
+export const googleLoginSchema = z.object({
+    idToken: z.string({ required_error: 'Google ID Token is required'}).min(1, 'ID Token cannot be empty'),
+});
+
+export const validateGoogleLoginData = (data) => {
+    const result = googleLoginSchema.safeParse(data);
+    if(!result.success) {
+        const errorMessage = result.error.errors.map((err) => err.message).join(', ');
+        throw new BadRequestError(errorMessage);
+    }
+
+    return result.data;
+};
+

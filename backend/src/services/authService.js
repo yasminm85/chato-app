@@ -7,6 +7,8 @@ import { validateRegisterData } from '../validators/authValidator';
 import { validateVerifyEmail } from '../validators/authValidator';
 import { validateLoginData } from '../validators/authValidator';
 import { UnauthorizedError } from '../errors/AppError.js';
+import { validateGoogleLoginData } from '../validators/authValidator.js';
+import { verifyGoogleToken } from '../utils/googleAuth.js';
 
 class AuthService {
   async register(userData) {
@@ -84,6 +86,41 @@ class AuthService {
       },
       accessToken,
     };
+  }
+
+  async googleLogin(payload) {
+    const { idToken } = validateGoogleLoginData(payload);
+
+    const googleUser = await verifyGoogleToken(idToken);
+    const {email, name, picture, sub: googleId} = googleUser;
+
+    let user = await userRepository.findByEmail(email);
+
+    if(!user) {
+      user = await userRepository.create({
+        email,
+        username: name || email.split('@')[0],
+        password: null,
+        isVerified: true,
+        googleId,
+        avatar: picture,
+      });
+
+      const accessToken = tokenGenerator.generateAccessToken({
+      userId: user.id,
+      email: user.email,
+    });
+
+    return {
+      user: {
+        id: user.id,
+        username: user.username,
+        email: user.email,
+        avatar: user.avatar,
+      },
+      accessToken,
+    };
+    }
   }
 }
 
