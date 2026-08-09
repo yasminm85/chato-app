@@ -1,4 +1,4 @@
-import userRepository from '../repositories/userRepository.js';
+import authRepository from '../repositories/authRepository.js';
 import passwordHasher from '../utils/passwordHasher.js';
 import tokenGenerator from '../utils/tokenGenerator.js';
 import { sendVerificationEmail } from '../utils/emailService.js';
@@ -18,7 +18,7 @@ class AuthService {
     const validatedData = validateRegisterData(userData);
     const { email, username, password, age, gender, country } = validatedData;
 
-    const existingUser = await userRepository.findByEmail(email);
+    const existingUser = await authRepository.findByEmail(email);
     if (existingUser) {
       throw new ConflictError('A user with this email already exists');
     }
@@ -26,7 +26,7 @@ class AuthService {
     const hashedPassword = await passwordHasher.hash(password);
     const verificationToken = tokenGenerator.generateVerificationToken();
 
-    const user = await userRepository.create({
+    const user = await authRepository.create({
       email,
       username,
       password: hashedPassword,
@@ -49,12 +49,12 @@ class AuthService {
   async verifyEmail(queryData) {
     const { token } = validateVerifyEmail(queryData);
 
-    const user = await userRepository.findByVerificationToken(token);
+    const user = await authRepository.findByVerificationToken(token);
     if (!user) {
       throw new BadRequestError('Invalid or expired verification token');
     }
 
-    await userRepository.updateResetOtp(user.id, {
+    await authRepository.updateResetOtp(user.id, {
       isVerified: true,
       verificationToken: null,
     });
@@ -65,7 +65,7 @@ class AuthService {
   async login(loginData) {
     const { email, password } = validateLoginData(loginData);
 
-    const user = await userRepository.findByEmail(email);
+    const user = await authRepository.findByEmail(email);
     if (!user) {
       throw new UnauthorizedError('Invalid email or password');
     }
@@ -103,10 +103,10 @@ class AuthService {
     const googleUser = await verifyGoogleToken(idToken);
     const { email, name, picture, sub: googleId } = googleUser;
 
-    let user = await userRepository.findByEmail(email);
+    let user = await authRepository.findByEmail(email);
 
     if (!user) {
-      user = await userRepository.create({
+      user = await authRepository.create({
         email,
         username: name || email.split('@')[0],
         password: null,
@@ -135,7 +135,7 @@ class AuthService {
   async OtpPassword(otpData) {
     const { email } = validateSendOtp(otpData);
 
-    const user = await userRepository.findByEmail(email);
+    const user = await authRepository.findByEmail(email);
     if (!user) {
       throw new NotFoundError('User not found');
     }
@@ -145,7 +145,7 @@ class AuthService {
     user.resetOtp = otp;
     user.resetOtpExpireAt = Date.now() + 15 * 60 * 1000;
 
-    await userRepository.update(user.id, {
+    await authRepository.update(user.id, {
       resetOtp: otp,
       resetOtpExpireAt,
     });
@@ -158,7 +158,7 @@ class AuthService {
   async verifyDataOtp(otpData) {
     const { email, otp } = validateOtp(otpData);
 
-    const user = await userRepository.findByEmail(email);
+    const user = await authRepository.findByEmail(email);
     if (!user) {
       throw new NotFoundError('User not found');
     }
@@ -177,7 +177,7 @@ class AuthService {
   async verifyNewPassword(passwordData) {
     const { email, otp, newPassword } = validateResetPassword(passwordData);
 
-    const user = await userRepository.findByEmail(email);
+    const user = await authRepository.findByEmail(email);
     if (!user) {
       throw new NotFoundError('User not found');
     }
@@ -192,7 +192,7 @@ class AuthService {
 
     const hashedPassword = await passwordHasher.hash(newPassword, 10);
 
-    await userRepository.update(user.id, {
+    await authRepository.update(user.id, {
       password: hashedPassword,
       resetOtp: '',
       resetOtpExpireAt: 0,

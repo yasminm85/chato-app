@@ -1,27 +1,17 @@
 import userModel from '../../model/User';
 
-class UserRepository {
-  async findByEmail(email) {
-    return userModel.findOne({ email });
-  }
-
-  async create(userData) {
-    return userModel.create(userData);
-  }
-
-  async findVerifiedUsers() {
-    return userModel
+class userRepository {
+  async findAllVerified() {
+    return await userModel
       .find({ isVerified: true })
       .select('-password -email -verificationToken -__v -blockedUser');
   }
 
-  async update(userId, updateData) {
-    return await userModel.findByIdAndUpdate(
-      userId,
-      { $set: updateData },
-      { returnDocument: 'after' }
-    );
+  async findById(id) {
+    return await userModel
+      .findById(id)
+      .select('-password -email -verificationToken -__v -blockedUser');
   }
 }
 
-export default new UserRepository();
+export default new userRepository();

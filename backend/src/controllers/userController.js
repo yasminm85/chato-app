@@ -1,31 +1,30 @@
-import userModel from '../../model/User.js';
+import userService from '../services/userService.js';
 
-export const users = async (req, res) => {
+export const getUsers = async (req, res, next) => {
   try {
-    const getUser = await userModel
-      .find({ isVerified: true })
-      .select('-password -email -verificationToken -__v -blockedUser');
-    res.status(200).json({ message: 'Get all user', getUser });
+    const users = await userService.getAllVerifiedUsers();
+
+    return res.status(200).json({
+      success: true,
+      message: 'Users retrieved successfully',
+      data: users,
+    });
   } catch (error) {
-    res.status(500).json({ message: 'Failed to get users' });
+    next(error);
   }
 };
 
-export const getDataById = async (req, res) => {
-  const { id } = req.params;
-
+export const getUserById = async (req, res, next) => {
   try {
-    const findUser = await userModel
-      .findById(id)
-      .select('-password -__v -email -verificationToken -__v -blockedUser');
+    const user = await userService.getUserById(req.params);
 
-    if (!findUser) {
-      return res.status(404).json({ message: 'User not found' });
-    }
-    res.status(200).json({ user: findUser });
+    return res.status(200).json({
+      success: true,
+      message: 'User retrieved successfully',
+      data: user,
+    });
   } catch (error) {
-    console.error('Failed to get Data By ID', error);
-    res.status(500).json({ message: 'Error get data' });
+    next(error);
   }
 };
 
