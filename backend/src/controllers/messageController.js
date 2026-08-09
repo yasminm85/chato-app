@@ -1,41 +1,27 @@
-import messageModel from '../model/Message.js';
+import messageService from '../services/messageService.js';
 
-export const getHistoryMessage = async (req, res) => {
+export const getHistoryMessage = async (req, res, next) => {
   try {
-    const { user1, user2 } = req.params;
+    const messages = await messageService.getChatHistory(req.params);
 
-    const messages = await messageModel
-      .find({
-        $or: [
-          { senderId: user1, receiverId: user2 },
-          { senderId: user2, receiverId: user1 },
-          { senderId: 'ai-bot', receiverId: user1 },
-        ],
-      })
-      .sort({ timestamp: 1 });
-
-    res.status(200).json(messages);
+    return res.status(200).json({
+      success: true,
+      message: 'Chat history retrieved successfully',
+      data: messages,
+    });
   } catch (error) {
-    res.status(500).json({ error: 'Failed get data chat' });
+    next(error);
   }
 };
 
 export const deleteMsgs = async (req, res) => {
   try {
-    const { user1, user2 } = req.params;
-
-    const result = await messageModel.deleteMany({
-      $or: [
-        { senderId: user1, receiverId: user2 },
-        { senderId: user2, receiverId: user1 },
-        { senderId: 'ai-bot', receiverId: user1 },
-      ],
-    });
+    const messages = await messageService.deleteChatHistory(req.params);
 
     res
       .status(200)
       .json({ message: 'Successfully delete data message', result });
   } catch (error) {
-    res.status(500).json({ error: 'Failed delete data message' });
+    next(error);
   }
 };
