@@ -66,3 +66,44 @@ export const validateGoogleLoginData = (data) => {
     return result.data;
 };
 
+export const sendOtpSchema = z.object({
+    email: z.string({ required_error: 'Email is required'}).email('Invalid email format'),
+});
+
+export const validateSendOtp = (data) => {
+    const result = sendOtpSchema.safeParse(data);
+    if(!result.success) {
+        const errorMessage = result.error.errors.map((err) => err.message).join(', ');
+        throw new BadRequestError(errorMessage);
+    }
+    return result.data;
+};
+
+export const verifyOtpSchema = z.object({
+    email: z.string({ required_error: 'Email is required'}).email('Please input email'),
+    otp: z.string({ required_error: 'Otp is required'}).length(8, 'OTP must be 8 digits'),
+});
+
+export const validateOtp = (data) => {
+    const result = verifyOtpSchema.safeParse(data);
+    if(!result.success) {
+        const errorMessage = result.error.errors.map((err) => err.message).join(', ');
+        throw new BadRequestError(errorMessage);
+    }
+    return result.data;
+};
+
+export const resetPasswordSchema = z.object({
+    email: z.string({ required_error: 'Email is required'}).email('Please input email'),
+    otp: z.string({ required_error: 'Otp is required' }).length(6, 'OTP must be 6 digits'),
+    newPassword: z.string({ required_error: 'New Password is required'}).regex(passwordRegex, 'Password must contain at least 8 characters, including uppercase, lowercase, number, and special character '),
+});
+
+export const validateResetPassword = (password) => {
+    const result = resetPasswordSchema.safeParse(password);
+    if(!result.success) {
+        const errorMessage = result.error.errors.map((err) => err.message).join(', ');
+        throw new BadRequestError(errorMessage);
+    }
+    return result.data;
+}

@@ -18,3 +18,9 @@ export class ConfligError extends AppError {
         super(message, 409);
     }
 }
+
+export class NotFoundError extends AppError {
+  constructor(message = 'Resource not found') {
+    super(message, 404);
+  }
+}

@@ -1,12 +1,6 @@
-import bcrypt from 'bcryptjs';
-import jwt from 'jsonwebtoken';
-import userModel from '../../model/User.js';
 import axios from 'axios';
-import transporter from '../src/config/nodemailer.js';
-import crypto from 'crypto';
-import sendVerificationEmail from '../src/config/emailVerif.js';
-import sendOtp from '../src/config/nodemailer.js';
 import authService from '../../services/authService.js';
+import { auth } from 'google-auth-library';
 
 export const register = async (req, res) => {
   try {
@@ -63,118 +57,42 @@ export const googleLogin = async (req, res, next) => {
   }
 };
 
-export const sendResetOtp = async (req, res) => {
-  const { email } = req.body;
-
-  if (!email) {
-    return res.json({ success: false, message: 'Email is required' });
-  }
-
+export const sendResetOtp = async (req, res, next) => {
   try {
-    const user = await userModel.findOne({ email });
-    if (!user) {
-      return res.json({ success: false, message: 'User not found' });
-    }
+    await authService.OtpPassword(req.body);
 
-    const otp = String(Math.floor(100000 + Math.random() * 900000));
-
-    user.resetOtp = otp;
-    user.resetOtpExpireAt = Date.now() + 15 * 60 * 1000;
-
-    await user.save();
-
-    await sendOtp(email, otp);
-
-    return res
-      .status(200)
-      .json({ success: true, message: 'OTP sent to your email' });
+    return res.status(200).json({
+      success: true,
+      message: 'OTP sent to your email',
+    });
   } catch (error) {
-    return res.status(500).json({ success: false, message: error.message });
+    next(error);
   }
 };
 
 export const verifyOtp = async (req, res) => {
-  const { email, otp } = req.body;
-
-  if (!otp || !email) {
-    return res.status(400).json({
-      success: false,
-      message: 'OTP and Email are required',
-    });
-  }
-
   try {
-    const user = await userModel.findOne({ email });
-    if (!user) {
-      return res
-        .status(404)
-        .json({ success: false, message: 'User not found' });
-    }
-
-    if (user.resetOtp === '' || user.resetOtp !== otp) {
-      return res.status(400).json({ success: false, message: 'Invalid OTP' });
-    }
-
-    if (user.resetOtpExpireAt < Date.now()) {
-      return res.status(400).json({ success: false, message: 'OTP Expired' });
-    }
+    await authService.verifyDataOtp(req.body);
 
     return res.status(200).json({
       success: true,
       message: 'OTP verified successfully',
     });
   } catch (error) {
-    return res.status(500).json({ success: false, message: error.message });
+    next(error);
   }
 };
 
 export const resetPassword = async (req, res) => {
-  const { email, otp, newPassword } = req.body;
-
-  if (!email || !otp || !newPassword) {
-    return res.json({
-      success: false,
-      message: 'Email, OTP, and new password are required',
-    });
-  }
-
   try {
-    const user = await userModel.findOne({ email });
-    if (!user) {
-      return res.json({ success: false, message: 'User not found' });
-    }
-
-    if (user.resetOtp === '' || user.resetOtp !== otp) {
-      return res.json({ success: false, message: 'Invalid OTP' });
-    }
-
-    if (user.resetOtpExpireAt < Date.now()) {
-      return res.json({ success: false, message: 'OTP Expired' });
-    }
-
-    const passwordRegex =
-      /^(?=.*[a-z])(?=.*[A-Z])(?=.*[!@#$%^&*(),.?":{}|<>]).{8,}$/;
-
-    if (!passwordRegex.test(newPassword)) {
-      return res.status(400).json({
-        message: 'Password must 8 character, with capital, lower, and symbol.',
-      });
-    }
-
-    const hashedPassword = await bcrypt.hash(newPassword, 10);
-
-    user.password = hashedPassword;
-    user.resetOtp = '';
-    user.resetOtpExpireAt = 0;
-
-    await user.save();
+    await authService.verifyNewPassword(req.body);
 
     return res.json({
       success: true,
       message: 'Passowrd has been reset successfully',
     });
   } catch (error) {
-    return res.json({ success: false, message: error.message });
+    next(error);
   }
 };
 

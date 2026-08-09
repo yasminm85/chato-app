@@ -15,16 +15,11 @@ class UserRepository {
       .select('-password -email -verificationToken -__v -blockedUser');
   }
 
-  async updateResetOtp(userId, otp, expireAt) {
-    return userModel.findByIdAndUpdate(
+  async update(userId, updateData) {
+    return await userModel.findByIdAndUpdate(
       userId,
-      {
-        resetOtp: otp,
-        resetOtpExpireAt: expireAt,
-      },
-      {
-        returnDocument: 'after',
-      },
+      { $set: updateData },
+      { returnDocument: 'after' }
     );
   }
 }
