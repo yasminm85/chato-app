@@ -1,8 +1,11 @@
 import { Router } from 'express';
-import { getUsers, getUserById } from '../controllers/userController';
+import { getUsers, getUserById, updateProfile, blockUser } from '../controllers/userController.js';
 
 const router = Router();
 
-router.get('/get-users', getUsers);
+router.get('/', getUsers);
+router.get('/:id', getUserById);
+router.put('/:id', updateProfile);
+router.post('/block', blockUser);
 
 export default router;

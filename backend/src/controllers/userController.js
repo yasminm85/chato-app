@@ -28,77 +28,33 @@ export const getUserById = async (req, res, next) => {
   }
 };
 
-export const updateProfile = async (req, res) => {
-  const { id } = req.params;
-
-  const { username, age, gender, country } = req.body;
-
+export const updateProfile = async (req, res, next) => {
   try {
-    const update = await userModel.findByIdAndUpdate(
-      id,
-      {
-        username,
-        age,
-        gender,
-        country,
-      },
-      { returnDocument: 'after' },
-    );
+    const updatedUser = await userService.profileUpdated(req.params, req.body);
 
-    if (!update) {
-      return res.status(404).json({ message: 'User tidak ditemukan!' });
-    }
-    res.status(200).json({ message: 'Update Successfully', user: update });
+    return res.status(200).json({
+      success: true,
+      message: 'Profile updated successfully',
+      data: updatedUser,
+    });
   } catch (error) {
-    console.error('Error cant update', error);
-    res.status(500).json({ message: 'Failed to update data' });
+    next(error);
   }
 };
 
-export const blockUser = async (req, res) => {
+export const blockUser = async (req, res, next) => {
   try {
     const myUserId = req.user.id || req.user._id;
-    const { targetedId } = req.body;
+    const result = await userService.toggleBlockUser(myUserId, req.body);
 
-    const myUser = await userModel.findById(myUserId).lean();
-    if (!myUser) {
-      return res
-        .status(404)
-        .json({ success: false, message: 'User tidak ditemukan' });
-    }
-
-    const isAlreadyBlocked = (myUser.blockedUser || [])
-      .map((id) => id.toString())
-      .includes(targetedId.toString());
-
-    if (isAlreadyBlocked) {
-      const updated = await userModel.findByIdAndUpdate(
-        myUserId,
-        { $pull: { blockedUser: targetedId } },
-        { returnDocument: 'after' },
-      );
-      return res.status(200).json({
-        success: true,
-        message: 'User unblocked successfully',
-        blockedUser: updated.blockedUser,
-      });
-    } else {
-      const updated = await userModel.findByIdAndUpdate(
-        myUserId,
-        { $addToSet: { blockedUser: targetedId } },
-        { returnDocument: 'after' },
-      );
-      return res.status(200).json({
-        success: true,
-        message: 'User blocked successfully',
-        blockedUser: updated.blockedUser,
-      });
-    }
-  } catch (error) {
-    console.error('ERROR DI BACKEND CONTROLLER:', error);
-    return res.status(500).json({
-      success: false,
-      error: 'Server error gagal memproses block/unblock',
+    return res.status(200).json({
+      success: true,
+      message: result.message,
+      data: {
+        blockedUser: result.blockedUser,
+      },
     });
+  } catch (error) {
+    next(error);
   }
 };

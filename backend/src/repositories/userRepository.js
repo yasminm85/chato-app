@@ -12,6 +12,22 @@ class userRepository {
       .findById(id)
       .select('-password -email -verificationToken -__v -blockedUser');
   }
+
+  async blockUser(userId, targetedId) {
+    return await userModel.findByIdAndUpdate(
+      userId,
+      { $addToSet: { blockedUser: targetedId } },
+      { new: true }
+    );
+  }
+
+  async unblockUser(userId, targetedId) {
+    return await userModel.findByIdAndUpdate(
+      userId,
+      { $pull: { blockedUser: targetedId } },
+      { new: true }
+    );
+  }
 }
 
 export default new userRepository();
